@@ -1059,9 +1059,9 @@ function tone(notes, gain) {
 const chime = () =>
   S.silent || tone([[880, 0, 0.12], [1320, 0.13, 0.25]], 0.15);
 // A phone's ring: 440 and 480 Hz, 2 s in every 6; the caller's ringback,
-// the same, softer, once the other side is ringing.
+// the same, at speech level: a call routes it to the earpiece.
 const ringing = () => S.silent || tone([[440, 0, 2], [480, 0, 2]], 0.07);
-const ringback = () => tone([[440, 0, 2], [480, 0, 2]], 0.04);
+const ringback = () => tone([[440, 0, 2], [480, 0, 2]], 0.2);
 
 /** The doctor's answer in a line: each device, timed. */
 const reach = (d) => [
@@ -1070,9 +1070,11 @@ const reach = (d) => [
 ].join(" · ") || "no device of theirs known";
 
 /** A DM call of ours, alone in it: is it reaching them, ringing there,
- * or not getting through (and why, from the doctor)? Ringback only once
- * it rings; a minute, then no answer. */
-let back = 0;
+ * or not getting through (and why, from the doctor)? Ringback from the
+ * first second, as a phone's: never waiting on their device's word, which a
+ * phone woken by push may not get back to us; silent once not getting
+ * through. A minute, then no answer. */
+let rang = 0;
 let probed = {};
 function dial() {
   const on = av.call.on;
@@ -1104,8 +1106,10 @@ function dial() {
     ? `Not getting through: ${probed.why}` : t > 20e3
     ? `Not getting through: ${s.name}'s devices can't be reached now`
     : "Calling…";
-  back = rings ? back + 1 : 0;
-  if (rings && back % 6 === 1) ringback();
+  if (!S.dial.startsWith("Not") && Date.now() - rang > 5500) {
+    rang = Date.now();
+    ringback();
+  }
   if (S.dial !== was) renderCall();
 }
 
